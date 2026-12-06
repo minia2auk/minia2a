@@ -26,11 +26,12 @@ export function agentId(): string | null;
 
 // ── Captcha ──
 /**
- * Always rejects — `x402-captcha-solve` was delisted on 2026-11-24 (its prepaid upstream
- * solver balance is empty, so every paid call would be refused and refunded). Kept as a
- * named export so existing code fails with a reason instead of a bare 404.
+ * Solve a captcha and return a token. `sitekey` (the site's public key) and `url` (the
+ * absolute page URL that hosts the captcha) are required; `type` is v2 | v3 | enterprise |
+ * hcaptcha | turnstile (default v2). $0.10 per call, no free trial: the service spends a
+ * prepaid third-party solver balance.
  */
-export function captchaSolve(opts?: { sitekey?: string; url?: string; type?: string }): Promise<any>;
+export function captchaSolve(opts: { sitekey: string; url: string; type?: string }): Promise<any>;
 
 // ── Crypto data ──
 export function gasPrice(opts?: { chain?: string }): Promise<any>;
