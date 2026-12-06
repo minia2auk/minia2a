@@ -22,8 +22,10 @@
 // firewall on the relay host, fixed 2026-09-16), and `x402-captcha-solve` is live and listed
 // at $0.10/call. The false sentence shipped in 1.1.0, 1.1.1 and 1.1.2.
 //
-// 2026-11-25 (v1.1.6): captchaSolve() is a tombstone for a measured reason — the service was
-// delisted on 2026-11-24 after its prepaid anti-captcha balance read back negative twice. See
+// 2026-11-25 (v1.1.6): captchaSolve() was tombstoned after the prepaid anti-captcha balance
+// read back negative twice and the listing was set inactive on 2026-11-24.
+// 2026-12-06 (v1.1.7): reverted — the balance was topped up ($7.85566), the listing is
+// active again, and the tombstone's claim that no captcha service is listed was false. See
 // the CAPTCHA section below. No other export changed.
 
 const os = require('os');
@@ -148,14 +150,18 @@ function _gone(name, reason) {
 
 // ── CAPTCHA ──
 
-// 2026-11-25 (v1.1.6): delisted again, this time for a measured reason, not a guess. The
-// upstream anti-captcha account is prepaid and its balance read back as -$0.00081 (checked
-// twice through the relay at 21:53Z on 2026-11-24). The handler refuses below $0.05, so
-// every paid call would be charged, refused and refunded while the listing still said
-// $0.10. `services.active` was set to 0 the same day. It comes back when the upstream
-// balance is topped up — a human payment step, so from this repo's point of view it is gone.
-// No replacement exists in the catalog: this throws rather than pointing at a fake successor.
-const captchaSolve = _gone('captchaSolve', 'the x402-captcha-solve service was delisted on 2026-11-24 — its prepaid upstream solver balance is empty, so every paid call would be refused and refunded. No captcha-solving service is currently listed; see https://minia2a.uk/api/services for what is.');
+// 2026-12-06 (v1.1.7): captchaSolve() is a real call again. 1.1.6 tombstoned it on
+// 2026-11-24, when the prepaid anti-captcha balance read -$0.00081 and the listing was set
+// inactive. Both have since been reversed, and both were re-measured on 2026-12-06 before
+// this change: the relay balance reads $7.85566 (the handler refuses below $0.05), the
+// catalog row is active=1, and GET/POST /x402/captcha-solve answer a 402. A tombstone that
+// says "no captcha service is currently listed" is a false statement about our own platform
+// while the listing is live — the same class as the 1.1.0 incident that 1.1.3 fixed.
+// $0.10/call, no free trial: it spends a prepaid third-party solver balance.
+async function captchaSolve({ sitekey, url, type = 'v2' } = {}) {
+  if (!sitekey || !url) throw new Error('sitekey and url required');
+  return _call('x402-captcha-solve', { sitekey, url, type });
+}
 
 // ── CRYPTO DATA ──
 
